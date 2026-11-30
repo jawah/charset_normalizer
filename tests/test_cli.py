@@ -22,6 +22,7 @@ DIR_PATH = path.join(path.dirname(path.realpath(__file__)), pardir)
         (["--replace"], 1, "Use --replace in addition of --normalize only."),
         (["--force"], 1, "Use --force in addition of --replace only."),
         (["--threshold", "2"], 1, "--threshold VALUE should be between 0. AND 1."),
+        (["--threshold", "nan"], 1, "--threshold VALUE should be between 0. AND 1."),
         (["--unknown-option"], 2, "unrecognized arguments"),
         (["--normalize"], 2, "sample.cp1252.txt"),
     ],
