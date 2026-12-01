@@ -93,6 +93,14 @@ def remove_accent(character: str) -> str:
 
     codes: list[str] = decomposed.split(" ")
 
+    # Compatibility decompositions start with a formatting tag such as
+    # "<super>", "<fraction>" or "<compat>" instead of a code point; skip it
+    # and fall back to the original character if no base code point remains.
+    if codes[0].startswith("<"):
+        codes = codes[1:]
+    if not codes:
+        return character
+
     return chr(int(codes[0], 16))
 
 

@@ -11,6 +11,7 @@ from charset_normalizer.utils import (
     iana_name,
     is_accentuated,
     is_multi_byte_encoding,
+    remove_accent,
     set_logging_handler,
 )
 
@@ -41,6 +42,29 @@ def test_is_accentuated(character, expected_is_accentuated):
     assert (
         is_accentuated(character) is expected_is_accentuated
     ), "is_accentuated behavior incomplete"
+
+
+@pytest.mark.parametrize(
+    "character, expected",
+    [
+        # Canonical decompositions: the accent is stripped (unchanged behavior).
+        ("é", "e"),
+        ("À", "A"),
+        ("ü", "u"),
+        ("ñ", "n"),
+        # No decomposition: returned as-is.
+        ("a", "a"),
+        ("€", "€"),
+        # Compatibility decompositions start with a formatting tag (e.g.
+        # "<super>", "<fraction>", "<compat>") and previously raised ValueError.
+        ("²", "2"),
+        ("½", "1"),
+        ("ﬁ", "f"),
+        ("①", "1"),
+    ],
+)
+def test_remove_accent(character, expected):
+    assert remove_accent(character) == expected
 
 
 @pytest.mark.parametrize(
