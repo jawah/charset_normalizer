@@ -155,3 +155,15 @@ def test_utf8_output_preserves_utf8_declaration(declaration, encoding):
     assert match is not None
 
     assert match.output(encoding) == text.encode(encoding)
+
+
+@pytest.mark.parametrize("encoding", ["utf_8_sig", "UTF-8-SIG"])
+def test_utf8_sig_output_rewrites_non_utf8_declaration(encoding):
+    payload = b'<?xml version="1.0" encoding="latin-1"?><doc>caf\xe9</doc>'
+    match = from_bytes(payload).best()
+    assert match is not None
+    assert match.encoding == "latin_1"
+
+    assert match.output(encoding) == (
+        b'\xef\xbb\xbf<?xml version="1.0" encoding="utf-8"?><doc>caf\xc3\xa9</doc>'
+    )
