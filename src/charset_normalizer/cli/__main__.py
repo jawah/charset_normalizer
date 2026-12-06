@@ -347,16 +347,14 @@ def cli_detect(argv: list[str] | None = None) -> int:
             )
         )
     else:
-        for my_file in args.files:
-            print(
-                ", ".join(
-                    [
-                        el.encoding or "undefined"
-                        for el in x_
-                        if el.path == abspath(my_file.name)
-                    ]
-                )
-            )
+        # Each file argument starts with a preferred result, even for repeated paths.
+        encodings: list[str] = []
+        for result in x_:
+            if result.is_preferred and encodings:
+                print(", ".join(encodings))
+                encodings.clear()
+            encodings.append(result.encoding or "undefined")
+        print(", ".join(encodings))
 
     return 0
 
