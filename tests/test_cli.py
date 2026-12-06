@@ -54,6 +54,19 @@ def test_module_exit_status(
         assert expected_message in result.stderr
 
 
+@pytest.mark.parametrize("args", [["-m"], ["-m", "-a"]])
+def test_minimal_output_groups_each_file_argument(args, tmp_path, capsys):
+    sample = path.join(DIR_PATH, "data", "sample-arabic-1.txt")
+    binary = tmp_path / "binary.bin"
+    binary.write_bytes(bytes(range(256)))
+
+    assert cli_detect([*args, sample]) == 0
+    single = capsys.readouterr().out.strip()
+
+    assert cli_detect([*args, sample, str(binary), sample]) == 0
+    assert capsys.readouterr().out.splitlines() == [single, "undefined", single]
+
+
 class TestCommandLineInterface(unittest.TestCase):
     @patch("builtins.input", lambda *args: "y")
     def test_simple_yes_input(self):
