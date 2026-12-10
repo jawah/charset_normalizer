@@ -194,3 +194,20 @@ def test_output_leaves_non_charset_encoding_declaration_untouched():
     assert best_guess.output("utf_8").startswith(
         b"Content-Transfer-Encoding: quoted-printable\r\n"
     )
+
+
+def test_output_rewrites_charset_not_transfer_encoding():
+    payload = (
+        "Content-Transfer-Encoding: quoted-printable\r\n"
+        'Content-Type: text/plain; charset="iso-8859-1"\r\n'
+        "\r\n"
+        "Voici un message avec des caractères accentués : é è à ç.\r\n"
+    ).encode("latin_1")
+
+    best_guess = from_bytes(payload).best()
+
+    assert best_guess is not None
+    assert best_guess.output("utf_8").startswith(
+        b"Content-Transfer-Encoding: quoted-printable\r\n"
+        b'Content-Type: text/plain; charset="utf-8"\r\n'
+    )
