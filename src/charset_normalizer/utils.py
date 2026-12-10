@@ -9,6 +9,7 @@ from typing import Generator
 
 from .constant import (
     ENCODING_MARKS,
+    IANA_SUPPORTED,
     IANA_SUPPORTED_SIMILAR,
     RE_POSSIBLE_ENCODING_INDICATION,
     UNICODE_RANGES_COMBINED,
@@ -226,6 +227,23 @@ def is_unprintable(character: str) -> bool:
     )
 
 
+# Declarations naming a codec the detector cannot use (bytes-to-bytes
+# transforms such as base64/quoted-printable, rot_13, ...) are not charsets:
+# "Content-Transfer-Encoding: quoted-printable" must not count as one.
+_DECLARABLE_ENCODINGS: frozenset[str] = frozenset(IANA_SUPPORTED)
+
+
+def declared_charset(name: str) -> str | None:
+    """
+    Resolve the codec name captured by RE_POSSIBLE_ENCODING_INDICATION,
+    or None if it is unknown or not a text charset.
+    """
+    encoding_iana = _IANA_NAMES.get(name.lower().replace("-", "_"))
+    if encoding_iana is not None and encoding_iana in _DECLARABLE_ENCODINGS:
+        return encoding_iana
+    return None
+
+
 def any_specified_encoding(
     sequence: bytes | bytearray, search_zone: int = 8192
 ) -> str | None:
@@ -246,8 +264,7 @@ def any_specified_encoding(
     decoded_zone: str = search_bytes.decode("ascii", errors="ignore")
 
     for match in RE_POSSIBLE_ENCODING_INDICATION.finditer(decoded_zone):
-        specified_encoding = match.group(1).lower().replace("-", "_")
-        encoding_iana = _IANA_NAMES.get(specified_encoding)
+        encoding_iana = declared_charset(match.group(1))
         if encoding_iana is not None:
             return encoding_iana
 

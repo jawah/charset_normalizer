@@ -1,11 +1,15 @@
 from __future__ import annotations
 
 from encodings.aliases import aliases
-from re import sub
 from typing import Any, Iterator, List, Tuple
 
 from .constant import RE_POSSIBLE_ENCODING_INDICATION, TOO_BIG_SEQUENCE
-from .utils import iana_name, is_multi_byte_encoding, unicode_range
+from .utils import (
+    declared_charset,
+    iana_name,
+    is_multi_byte_encoding,
+    unicode_range,
+)
 
 
 class CharsetMatch:
@@ -233,17 +237,23 @@ class CharsetMatch:
                 self._preemptive_declaration.lower() not in ["utf-8", "utf8", "utf_8"]
                 or iana_name(encoding, False) not in ["utf_8", "utf_8_sig"]
             ):
-                patched_header = sub(
-                    RE_POSSIBLE_ENCODING_INDICATION,
-                    lambda m: m.string[m.span()[0] : m.span()[1]].replace(
-                        m.groups()[0],
-                        iana_name(encoding).replace("_", "-"),
-                    ),
-                    decoded_string[:8192],
-                    count=1,
-                )
-
-                decoded_string = patched_header + decoded_string[8192:]
+                # Rewrite the first actual charset declaration, skipping
+                # e.g. "Content-Transfer-Encoding: quoted-printable" the same
+                # way any_specified_encoding() does.
+                for m in RE_POSSIBLE_ENCODING_INDICATION.finditer(
+                    decoded_string[:8192]
+                ):
+                    if declared_charset(m.group(1)) is None:
+                        continue
+                    start, end = m.span()
+                    decoded_string = (
+                        decoded_string[:start]
+                        + m.group(0).replace(
+                            m.group(1), iana_name(encoding).replace("_", "-")
+                        )
+                        + decoded_string[end:]
+                    )
+                    break
 
             self._output_payload = decoded_string.encode(encoding, "replace")
             self._output_encoding = encoding

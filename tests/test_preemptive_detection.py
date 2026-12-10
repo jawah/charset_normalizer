@@ -25,6 +25,16 @@ from charset_normalizer.utils import any_specified_encoding
             b'<meta charset="not-an-encoding"><meta charset="utf-8">',
             "utf_8",
         ),
+        # Transfer encodings and other non-text codecs are not charsets.
+        (
+            b"Content-Transfer-Encoding: quoted-printable\r\n"
+            b'Content-Type: text/plain; charset="iso-8859-1"\r\n',
+            "latin_1",
+        ),
+        (b"Content-Transfer-Encoding: base64\r\n", None),
+        (b"encoding: hex\n", None),
+        (b"# -*- coding: rot13 -*-\n", None),
+        (b"<meta charset=ansi>", None),
     ],
 )
 def test_detect_most_common_body_encoding(payload, expected_encoding):
@@ -155,3 +165,49 @@ def test_utf8_output_preserves_utf8_declaration(declaration, encoding):
     assert match is not None
 
     assert match.output(encoding) == text.encode(encoding)
+
+
+def test_transfer_encoding_does_not_hide_declared_charset():
+    payload = (
+        "Content-Transfer-Encoding: quoted-printable\r\n"
+        'Content-Type: text/plain; charset="iso-8859-1"\r\n'
+        "\r\n"
+        "Voici un message avec des caract\u00e8res accentu\u00e9s : \u00e9 \u00e8 \u00e0 \u00e7.\r\n"
+    ).encode("latin_1")
+
+    best_guess = from_bytes(payload).best()
+
+    assert best_guess is not None
+    assert best_guess.encoding == "latin_1"
+
+
+def test_output_leaves_non_charset_encoding_declaration_untouched():
+    payload = (
+        "Content-Transfer-Encoding: quoted-printable\r\n"
+        "\r\n"
+        "Voici un message avec des caract\u00e8res accentu\u00e9s : \u00e9 \u00e8 \u00e0 \u00e7.\r\n"
+    ).encode("cp1252")
+
+    best_guess = from_bytes(payload).best()
+
+    assert best_guess is not None
+    assert best_guess.output("utf_8").startswith(
+        b"Content-Transfer-Encoding: quoted-printable\r\n"
+    )
+
+
+def test_output_rewrites_charset_not_transfer_encoding():
+    payload = (
+        "Content-Transfer-Encoding: quoted-printable\r\n"
+        'Content-Type: text/plain; charset="iso-8859-1"\r\n'
+        "\r\n"
+        "Voici un message avec des caractères accentués : é è à ç.\r\n"
+    ).encode("latin_1")
+
+    best_guess = from_bytes(payload).best()
+
+    assert best_guess is not None
+    assert best_guess.output("utf_8").startswith(
+        b"Content-Transfer-Encoding: quoted-printable\r\n"
+        b'Content-Type: text/plain; charset="utf-8"\r\n'
+    )
