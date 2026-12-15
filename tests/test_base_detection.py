@@ -64,6 +64,17 @@ def test_matches_sort_lazily():
     assert [match.encoding for match in matches] == ["utf_8", "ascii"]
 
 
+@pytest.mark.parametrize("encoding_name", ["utf_8", "UTF-8"])
+def test_match_name_lookup_preserves_rank(encoding_name):
+    matches = CharsetMatches()
+    matches.append(CharsetMatch(b"first text", "utf_8", 0.1, False, []))
+    preferred = CharsetMatch(b"second text", "utf_8", 0.0, False, [])
+    matches.append(preferred)
+
+    assert matches[encoding_name] is preferred
+    assert matches.best() is preferred
+
+
 @pytest.mark.parametrize(
     "payload, expected_encoding",
     [

@@ -287,6 +287,7 @@ class CharsetMatches:
             return self._results[item]
         if isinstance(item, str):
             item = iana_name(item, False)
+            self._ensure_sorted()
             for result in self._results:
                 if item in result.could_be_from_charset:
                     return result
