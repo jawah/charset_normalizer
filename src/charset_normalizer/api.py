@@ -36,6 +36,9 @@ explain_handler.setFormatter(
     logging.Formatter("%(asctime)s | %(levelname)s | %(message)s")
 )
 
+# Also bounds the first strict probe of a large single-byte candidate.
+_SINGLE_BYTE_VALIDATION_SIZE = 500_000
+
 # Try known multibyte codecs first so a strong CJK match can skip single-byte
 # candidates. The stable sort preserves IANA order within each group.
 IANA_SUPPORTED_MB_FIRST: list[str] = sorted(
@@ -339,9 +342,9 @@ def from_bytes(
             if is_too_large_sequence and not is_multi_byte_decoder:
                 str(
                     (
-                        sequences[: int(50e4)]
+                        sequences[:_SINGLE_BYTE_VALIDATION_SIZE]
                         if not strip_sig_or_bom
-                        else sequences[len(sig_payload) : int(50e4)]
+                        else sequences[len(sig_payload) : _SINGLE_BYTE_VALIDATION_SIZE]
                     ),
                     encoding=encoding_iana,
                 )
@@ -472,7 +475,15 @@ def from_bytes(
             and early_stop_count < max_chunk_gave_up
         ):
             try:
-                sequences[int(50e3) :].decode(encoding_iana, errors="strict")
+                # The first block was validated before probing. Single-byte
+                # codecs are stateless, so check the rest without materializing
+                # a copy of the entire tail and its decoded text at once.
+                for offset in range(
+                    _SINGLE_BYTE_VALIDATION_SIZE, length, _SINGLE_BYTE_VALIDATION_SIZE
+                ):
+                    sequences[offset : offset + _SINGLE_BYTE_VALIDATION_SIZE].decode(
+                        encoding_iana, errors="strict"
+                    )
             except UnicodeDecodeError as e:
                 if trace_enabled:
                     logger.log(
