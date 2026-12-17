@@ -93,3 +93,28 @@ def test_lazy_decoding_strips_only_signature(monkeypatch, encoding, leading_bom_
     assert best_guess.raw == payload
     assert str(best_guess) == content
     assert best_guess.output() == content.encode("utf_8")
+
+
+def test_large_ascii_validation_uses_bounded_slices():
+    class TrackedBytes(bytes):
+        def __getitem__(self, key):
+            result = super().__getitem__(key)
+            if isinstance(key, slice):
+                assert len(result) <= len(self) // 2
+            return result
+
+    payload = TrackedBytes(b"a" * TOO_BIG_SEQUENCE)
+    match = from_bytes(payload).best()
+
+    assert match is not None
+    assert match.encoding == "ascii"
+    assert match.raw is payload
+    assert match._string is None
+
+
+@pytest.mark.parametrize("position", [499_999, 500_000, 1_000_000, -1])
+def test_large_single_byte_validation_checks_unsampled_bytes(position):
+    payload = bytearray(b"a" * (TOO_BIG_SEQUENCE + 1))
+    payload[position] = 0x81  # Undefined in Windows-1252.
+
+    assert from_bytes(payload, cp_isolation=["cp1252"]).best() is None
