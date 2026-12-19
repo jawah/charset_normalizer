@@ -801,7 +801,10 @@ UNICODE_SECONDARY_RANGE_KEYWORD: list[str] = [
 ]
 
 RE_POSSIBLE_ENCODING_INDICATION = re_compile(
-    r"(?:(?:encoding)|(?:charset)|(?:coding))(?:[\:= ]{1,10})(?:[\"\']?)([a-zA-Z0-9\-_]+)(?:[\"\']?)",
+    # The declaration name must stand alone: in "data-charset=..." or
+    # "xcharset=..." the "charset" is part of a longer attribute name and
+    # declares nothing about the document encoding.
+    r"(?<![a-zA-Z0-9_-])(?:(?:encoding)|(?:charset)|(?:coding))(?:[\:= ]{1,10})(?:[\"\']?)([a-zA-Z0-9\-_]+)(?:[\"\']?)",
     IGNORECASE,
 )
 
