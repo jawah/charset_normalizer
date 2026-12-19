@@ -25,6 +25,16 @@ from charset_normalizer.utils import any_specified_encoding
             b'<meta charset="not-an-encoding"><meta charset="utf-8">',
             "utf_8",
         ),
+        # "charset" inside a longer attribute name declares nothing, so the
+        # real declaration that follows it is the one that counts.
+        (
+            b'<div data-charset="iso-8859-1"></div><meta charset="utf-8">',
+            "utf_8",
+        ),
+        (b'<div data-charset="iso-8859-1"></div>', None),
+        (b'<div xcharset="iso-8859-1"></div>', None),
+        (b'data-encoding="iso-8859-1"', None),
+        (b"# my_coding: iso-8859-1", None),
     ],
 )
 def test_detect_most_common_body_encoding(payload, expected_encoding):
@@ -70,6 +80,12 @@ def test_detect_most_common_body_encoding(payload, expected_encoding):
         (
             b'<html><head><meta charset="WINDOWS-1256"></head></html>',
             b'<html><head><meta charset="utf-8"></head></html>',
+        ),
+        # Only the real declaration is rewritten, not a data-* attribute
+        # that merely ends in "charset".
+        (
+            b'<div data-charset="utf-8"></div><meta charset="iso-8859-1">',
+            b'<div data-charset="utf-8"></div><meta charset="utf-8">',
         ),
     ],
 )
