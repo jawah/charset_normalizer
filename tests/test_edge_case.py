@@ -72,3 +72,31 @@ def test_regression_gh771_fallback_entry_on_undecodable_payload():
         f"expected the utf_8 fallback, got {best_guess.encoding}"
     )
     assert str(best_guess), "best match must decode without error"
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"steps": 0},
+        {"steps": -1},
+        {"chunk_size": 0},
+        {"chunk_size": -5},
+    ],
+)
+def test_from_bytes_rejects_non_positive_steps_and_chunk_size(kwargs):
+    with pytest.raises(ValueError):
+        from_bytes(b"hello world, this is a longer english text. " * 50, **kwargs)
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"steps": 2.5},
+        {"steps": True},
+        {"chunk_size": 2.5},
+        {"chunk_size": "512"},
+    ],
+)
+def test_from_bytes_rejects_non_int_steps_and_chunk_size(kwargs):
+    with pytest.raises(TypeError):
+        from_bytes(b"hello world, this is a longer english text. " * 50, **kwargs)
