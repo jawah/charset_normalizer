@@ -80,6 +80,14 @@ def from_bytes(
             )
         )
 
+for name, value in (("steps", steps), ("chunk_size", chunk_size)):
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise TypeError(
+                f"{name} must be a positive int, not {type(value).__name__}"
+            )
+        if value < 1:
+            raise ValueError(f"{name} must be a positive int, got {value}")
+
     if explain:
         previous_logger_level: int = logger.level
         logger.addHandler(explain_handler)
