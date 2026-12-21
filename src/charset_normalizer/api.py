@@ -483,7 +483,18 @@ def from_bytes(
                     )
                 continue
 
-        if mean_mess_ratio >= threshold or early_stop_count >= max_chunk_gave_up:
+        # A UTF-8 BOM followed by a payload that fully decodes as UTF-8 is conclusive,
+        # even when the text itself (e.g. mostly digits and symbols) looks chaotic.
+        utf8_sig_confirmed: bool = (
+            bom_or_sig_available
+            and encoding_iana == "utf_8"
+            and decoded_payload is not None
+            and not lazy_str_hard_failure
+        )
+
+        if (
+            mean_mess_ratio >= threshold or early_stop_count >= max_chunk_gave_up
+        ) and not utf8_sig_confirmed:
             if encoding_iana in IANA_SUPPORTED_SIMILAR:
                 soft_failure_skip.update(IANA_SUPPORTED_SIMILAR[encoding_iana])
             if trace_enabled:
