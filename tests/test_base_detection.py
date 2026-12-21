@@ -96,6 +96,7 @@ def test_empty_but_with_bom_or_sig(payload, expected_encoding):
         # with content anyway.
         ("▶hello".encode("utf_32"), "utf_32"),
         ("▶hello".encode("utf_16"), "utf_16"),
+        ("▶hello".encode("utf_8_sig"), "utf_8"),
     ],
 )
 def test_md_triggered_but_with_bom_or_sig(payload, expected_encoding):
@@ -110,6 +111,32 @@ def test_md_triggered_but_with_bom_or_sig(payload, expected_encoding):
     ), "The RAW property should contain the original payload given for detection."
     assert best_guess.byte_order_mark is True, "The BOM/SIG property should return True"
     assert str(best_guess) == "▶hello"
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "Temp\n" + "21.5°C\n22.1°C\n19.8°C\n20.4°C\n23.0°C\n18.9°C\n" * 30,
+        "Price\n" + "£4.99\n£12.00\n£3.50\n£7.25\n£19.99\n£2.10\n" * 30,
+        "€100.00;€200.00;€300.00;€400.00;€500.00",
+    ],
+)
+def test_utf8_sig_with_symbol_heavy_content(content):
+    payload = content.encode("utf_8_sig")
+    best_guess = from_bytes(payload).best()
+
+    assert best_guess is not None
+    assert best_guess.encoding == "utf_8"
+    assert best_guess.byte_order_mark is True
+    assert str(best_guess) == content
+
+
+def test_utf8_sig_followed_by_non_utf8_payload():
+    payload = b"\xef\xbb\xbf" + "café crème brûlée, déjà vu".encode("latin_1")
+    best_guess = from_bytes(payload).best()
+
+    assert best_guess is not None
+    assert best_guess.encoding != "utf_8"
 
 
 @pytest.mark.parametrize(
