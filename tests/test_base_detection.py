@@ -299,6 +299,13 @@ def test_alphabets_property():
     assert best_guess.alphabets.count("Basic Latin") == 1
 
 
+def test_alphabets_unique_sorted_ranges():
+    match = CharsetMatch(("😀éA\u2fe0" * 64).encode(), "utf_8", 0.0, False, [])
+
+    assert match.alphabets == ["Basic Latin", "Emoticons", "Latin-1 Supplement"]
+    assert match.alphabets is match.alphabets
+
+
 def test_doc_example_short_cp1251():
     best_guess = from_bytes(
         "Bсеки човек има право на образование.".encode("cp1251")
