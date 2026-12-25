@@ -363,11 +363,12 @@ def cut_sequence_chunks(
         )
     ):
         decoded_length = len(decoded_payload)
-        sequence_length = len(sequences)
-        if not sequence_length:
+        sig_offset = len(sig_payload) if bom_or_sig_available else 0
+        payload_length = len(sequences) - sig_offset
+        if payload_length <= 0:
             return
         for i in offsets:
-            decoded_offset = i * decoded_length // sequence_length
+            decoded_offset = max(0, i - sig_offset) * decoded_length // payload_length
             chunk = decoded_payload[decoded_offset : decoded_offset + chunk_size]
             if not chunk:
                 break
