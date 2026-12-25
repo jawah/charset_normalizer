@@ -4,6 +4,7 @@ import pytest
 
 from charset_normalizer.api import from_bytes
 from charset_normalizer.models import CharsetMatch, CharsetMatches
+from charset_normalizer.utils import cut_sequence_chunks, identify_sig_or_bom
 
 
 @pytest.mark.parametrize(
@@ -271,6 +272,79 @@ def test_utf7_sig_stateful_sampling(content):
     assert best_guess.encoding == "utf_7"
     assert best_guess.bom is True
     assert str(best_guess) == content
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "\x00Hello",
+        "\x1bHello",
+        "\x1b" + "Hello world! " * 300,
+    ],
+    ids=["short-nul", "short-esc", "multi-step-esc"],
+)
+def test_utf7_sig_samples_from_start_of_decoded_payload(content):
+    payload = ("\ufeff" + content).encode("utf_7")
+
+    assert from_bytes(payload, cp_isolation=["utf_7"]).best() is None
+    best_guess = from_bytes(payload).best()
+    assert best_guess is None or best_guess.encoding != "utf_7"
+
+
+def test_utf7_sig_chunks_align_after_bom():
+    payload = ("\ufeff" + "AB").encode("utf_7")
+    _, sig_payload = identify_sig_or_bom(payload)
+    decoded = payload.decode("utf_7")[1:]
+
+    chunks = list(
+        cut_sequence_chunks(
+            payload,
+            "utf_7",
+            range(len(sig_payload), len(payload), len(payload)),
+            len(payload),
+            True,
+            True,
+            sig_payload,
+            True,
+            decoded,
+        )
+    )
+    assert chunks == ["AB"]
+
+    long_content = "Hello world! " * 300
+    long_payload = ("\ufeff" + long_content).encode("utf_7")
+    _, long_sig = identify_sig_or_bom(long_payload)
+    long_decoded = long_payload.decode("utf_7")[1:]
+    long_chunks = list(
+        cut_sequence_chunks(
+            long_payload,
+            "utf_7",
+            range(len(long_sig), len(long_payload), int(len(long_payload) / 5)),
+            512,
+            True,
+            True,
+            long_sig,
+            True,
+            long_decoded,
+        )
+    )
+    assert long_chunks[0].startswith("Hello world!")
+
+    bom_only = b"+/v8"
+    empty_chunks = list(
+        cut_sequence_chunks(
+            bom_only,
+            "utf_7",
+            range(len(bom_only), len(bom_only), len(bom_only)),
+            len(bom_only),
+            True,
+            True,
+            bom_only,
+            True,
+            "",
+        )
+    )
+    assert empty_chunks == []
 
 
 def test_utf8_sig_overrides_misleading_declaration():
