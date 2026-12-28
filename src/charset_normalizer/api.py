@@ -80,7 +80,7 @@ def from_bytes(
             )
         )
 
-for name, value in (("steps", steps), ("chunk_size", chunk_size)):
+    for name, value in (("steps", steps), ("chunk_size", chunk_size)):
         if isinstance(value, bool) or not isinstance(value, int):
             raise TypeError(
                 f"{name} must be a positive int, not {type(value).__name__}"
