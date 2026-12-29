@@ -243,7 +243,7 @@ def any_specified_encoding(
     if b"coding" not in lowered_bytes and b"charset" not in lowered_bytes:
         return None
 
-    decoded_zone: str = search_bytes.decode("ascii", errors="ignore")
+    decoded_zone: str = search_bytes.decode("ascii", errors="replace")
 
     for match in RE_POSSIBLE_ENCODING_INDICATION.finditer(decoded_zone):
         specified_encoding = match.group(1).lower().replace("-", "_")

@@ -25,6 +25,11 @@ from charset_normalizer.utils import any_specified_encoding
             b'<meta charset="not-an-encoding"><meta charset="utf-8">',
             "utf_8",
         ),
+        (b"<meta charset\xc0=iso-8859-1>", None),
+        (b'<meta charset="\xc0utf-8">', None),
+        (b'<meta charset="iso\xc0-8859-1">', None),
+        (b'<meta charset=\xc0"iso-8859-1">', None),
+        (b'<meta charset\xc0=iso-8859-1><meta charset="utf-8">', "utf_8"),
     ],
 )
 def test_detect_most_common_body_encoding(payload, expected_encoding):
@@ -33,6 +38,16 @@ def test_detect_most_common_body_encoding(payload, expected_encoding):
     assert (
         specified_encoding == expected_encoding
     ), "Unable to determine properly encoding from given body"
+
+
+def test_non_ascii_byte_does_not_forge_declaration_in_from_bytes():
+    payload = (
+        "<html><head><meta charseté=iso-8859-1></head><body>Résumé</body></html>"
+    ).encode("utf-8")
+    match = from_bytes(payload).best()
+    assert match is not None
+    assert match.encoding == "utf_8"
+    assert match.output("utf_8") == payload
 
 
 @pytest.mark.parametrize(
