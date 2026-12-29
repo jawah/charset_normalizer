@@ -233,14 +233,15 @@ class CharsetMatch:
                 self._preemptive_declaration.lower() not in ["utf-8", "utf8", "utf_8"]
                 or iana_name(encoding, False) not in ["utf_8", "utf_8_sig"]
             ):
+                declared = iana_name(self._preemptive_declaration, False)
                 patched_header = sub(
                     RE_POSSIBLE_ENCODING_INDICATION,
-                    lambda m: m.string[m.span()[0] : m.span()[1]].replace(
-                        m.groups()[0],
-                        iana_name(encoding).replace("_", "-"),
+                    lambda m: (
+                        m[0].replace(m[1], iana_name(encoding).replace("_", "-"))
+                        if iana_name(m[1], False) == declared
+                        else m[0]
                     ),
                     decoded_string[:8192],
-                    count=1,
                 )
 
                 decoded_string = patched_header + decoded_string[8192:]
