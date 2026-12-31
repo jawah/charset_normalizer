@@ -201,7 +201,7 @@ class PGOBuildExt(build_ext):  # type: ignore[misc]
             if len(raw) < len(binaries):
                 raise RuntimeError("Missing Clang profiles after PGO training")
             profdata = ["llvm-profdata"]
-            if sys.platform == "darwin":
+            if sys.platform == "darwin" and not shutil.which("llvm-profdata"):
                 profdata = ["xcrun", "llvm-profdata"]
             merged = profiles / "training.profdata"
             subprocess.run(
