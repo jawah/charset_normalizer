@@ -3,7 +3,8 @@ from __future__ import annotations
 import argparse
 import sys
 import typing
-from os.path import abspath, basename, dirname, join, realpath, splitext
+from io import SEEK_END
+from os.path import abspath, basename, dirname, isfile, join, realpath, splitext
 from platform import python_version
 from unicodedata import unidata_version
 
@@ -85,6 +86,45 @@ class FileType:
             + [f"{kw}={arg!r}" for kw, arg in kwargs if arg is not None]
         )
         return f"{type(self).__name__}({args_str})"
+
+
+def replace_file_content(file_path: str, payload: bytes) -> None:
+    """
+    Overwrite an existing file in place. The bytes that make it longer are written
+    first, so that a lack of space shows up before any content is overwritten.
+    """
+    # Unbuffered, so that nothing is left to flush once a write has failed.
+    with open(file_path, "r+b", buffering=0) as fp:
+        size = fp.seek(0, SEEK_END)
+        view = memoryview(payload)
+
+        try:
+            _write_all(fp, view[size:])
+        except OSError:
+            fp.truncate(size)
+            raise
+
+        fp.seek(0)
+
+        try:
+            _write_all(fp, view[:size])
+            fp.truncate(len(payload))
+        except OSError:
+            if fp.tell() == 0:  # nothing overwritten yet
+                fp.truncate(size)
+                raise
+
+            # Copy-on-write filesystems need free space even to overwrite.
+            # Release the old blocks and write the whole payload again.
+            fp.truncate(0)
+            fp.seek(0)
+            _write_all(fp, view)
+
+
+def _write_all(fp: typing.IO[bytes], view: memoryview) -> None:
+    # A raw write may store only part of what it is given.
+    while view:
+        view = view[fp.write(view) :]
 
 
 def cli_detect(argv: list[str] | None = None) -> int:
@@ -323,8 +363,13 @@ def cli_detect(argv: list[str] | None = None) -> int:
                 try:
                     cli_result.unicode_path = join(dir_path, file_name)
 
-                    with open(cli_result.unicode_path, "wb") as fp:
-                        fp.write(best_guess.output())
+                    if args.replace and isfile(cli_result.unicode_path):
+                        replace_file_content(
+                            cli_result.unicode_path, best_guess.output()
+                        )
+                    else:
+                        with open(cli_result.unicode_path, "wb") as fp:
+                            fp.write(best_guess.output())
                 except OSError as e:  # Defensive:
                     print(str(e), file=sys.stderr)
                     if my_file.closed is False:

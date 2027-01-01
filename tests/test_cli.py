@@ -3,12 +3,14 @@ from __future__ import annotations
 import subprocess
 import sys
 import unittest
-from os import pardir, path, remove
+from errno import ENOSPC
+from os import link, pardir, path, remove
 from os.path import exists
 from unittest.mock import patch
 
 import pytest
 
+from charset_normalizer import from_bytes
 from charset_normalizer.cli import cli_detect, query_yes_no
 
 DIR_PATH = path.join(path.dirname(path.realpath(__file__)), pardir)
@@ -52,6 +54,82 @@ def test_module_exit_status(
     else:
         assert result.stderr
         assert expected_message in result.stderr
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="needs POSIX resource limits")
+@pytest.mark.parametrize("room", [-8000, 16])
+def test_failed_replace_keeps_original_file(room, tmp_path):
+    source = tmp_path / "sample.txt"
+    original = "Bonjour, déjà l’été. François aime le café. ".encode("cp1252") * 200
+    source.write_bytes(original)
+
+    # Cap the file size so that the longer, converted payload cannot be saved,
+    # with the limit either below or just above the size of the original.
+    script = (
+        "import resource, sys\n"
+        "from charset_normalizer.cli import cli_detect\n"
+        "limit = int(sys.argv[1])\n"
+        "resource.setrlimit(resource.RLIMIT_FSIZE, (limit, limit))\n"
+        "sys.exit(cli_detect(sys.argv[2:]))\n"
+    )
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            script,
+            str(len(original) + room),
+            str(source),
+            "-n",
+            "-r",
+            "-f",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+
+    assert result.returncode == 2, result.stderr
+    assert source.read_bytes() == original
+    assert list(tmp_path.iterdir()) == [source]
+
+
+def test_replace_rewrites_the_same_file(tmp_path):
+    source = tmp_path / "sample.txt"
+    original = ("Bonjour, déjà l’été. François aime le café. " * 20).encode("cp1252")
+    source.write_bytes(original)
+    # A second name for the file must keep seeing its content.
+    other_name = tmp_path / "other.txt"
+    link(source, other_name)
+    # Which code page wins is not what this test is about.
+    expected = from_bytes(original).best().output()
+
+    assert cli_detect([str(source), "-n", "-r", "-f"]) == 0
+
+    assert source.read_bytes() == expected
+    assert other_name.read_bytes() == expected
+
+
+@pytest.mark.parametrize("stored, status", [(0, 2), (10, 0)])
+def test_replace_when_overwriting_runs_out_of_space(stored, status, tmp_path):
+    source = tmp_path / "sample.txt"
+    original = ("Bonjour, déjà l’été. François aime le café. " * 20).encode("cp1252")
+    source.write_bytes(original)
+    converted = from_bytes(original).best().output()
+    calls = []
+
+    # As on a full copy-on-write filesystem: the added bytes are stored, then
+    # overwriting the old ones fails, here after "stored" bytes.
+    def fail_second_write(fp, view):
+        calls.append(None)
+        if len(calls) == 2:
+            fp.write(view[:stored])
+            raise OSError(ENOSPC, "No space left on device")
+        fp.write(view)
+
+    with patch("charset_normalizer.cli.__main__._write_all", fail_second_write):
+        assert cli_detect([str(source), "-n", "-r", "-f"]) == status
+
+    assert source.read_bytes() == (original if status else converted)
 
 
 class TestCommandLineInterface(unittest.TestCase):
