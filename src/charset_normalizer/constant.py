@@ -975,6 +975,7 @@ COMMON_SAFE_ASCII_CHARACTERS: frozenset[str] = frozenset(
         "-",
         "(",
         ")",
+        "`",
     }
 )
 

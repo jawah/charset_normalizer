@@ -207,6 +207,38 @@ def test_obviously_utf8_content(payload):
     ), "Dead-simple UTF-8 detection is wrongly detected!"
 
 
+@pytest.mark.parametrize(
+    "text, encoding",
+    [
+        (
+            "Run `pytest` before every commit. "
+            "The server listens on port 8000 by default — change it with `--port`.\n",
+            "utf_8",
+        ),
+        (
+            "Lancez `npm install`, puis `npm test`. Les réglages se trouvent dans "
+            "`config.json` et `.env`. La fonction `main()` appelle `run()` à la fin.\n",
+            "cp1252",
+        ),
+        (
+            "השדה `שם` הוא שדה חובה. השדה `גיל` הוא רשות, "
+            "והשדה `כתובת` נשמר בקובץ.\n",
+            "cp1255",
+        ),
+        (
+            "Call ``detect()`` or ``detect_all()`` — both take ``bytes``. "
+            "Pass ``max_bytes`` and ``encoding_era`` to limit the work.\n",
+            "utf_16_le",
+        ),
+    ],
+)
+def test_inline_code_is_not_noise(text, encoding):
+    best_guess = from_bytes(text.encode(encoding)).best()
+
+    assert best_guess is not None, "Markup with inline code is taken for binary!"
+    assert str(best_guess) == text
+
+
 def test_clean_big5_without_language_evidence():
     text = "Read this note: 你好 is a greeting. Say it to a friend."
     match = from_bytes(text.encode("big5")).best()
