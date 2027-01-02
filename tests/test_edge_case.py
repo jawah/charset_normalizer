@@ -72,3 +72,42 @@ def test_regression_gh771_fallback_entry_on_undecodable_payload():
         f"expected the utf_8 fallback, got {best_guess.encoding}"
     )
     assert str(best_guess), "best match must decode without error"
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"steps": 0},
+        {"steps": -1},
+        {"chunk_size": 0},
+        {"chunk_size": -1},
+        {"threshold": -1},
+        {"threshold": 2},
+        {"threshold": float("nan")},
+        {"language_threshold": -1},
+        {"language_threshold": 2},
+        {"language_threshold": float("nan")},
+    ],
+)
+def test_invalid_detection_parameters_are_rejected(kwargs):
+    # Degenerate sampling parameters used to silently return a wrong
+    # encoding (steps=-1 / chunk_size=0 detected cp1252 text as
+    # utf_16_be), crash with ZeroDivisionError (steps=0), or disable
+    # every chaos comparison (threshold=nan).
+    payload = (
+        "Café résumé naïve façade — voilà le texte français avec des accents. "
+        * 20
+    ).encode("cp1252")
+
+    with pytest.raises(ValueError):
+        from_bytes(payload, **kwargs)
+
+
+def test_valid_detection_parameter_boundaries():
+    payload = b"hello world, this is plain ascii text for detection purposes."
+
+    assert from_bytes(payload, steps=1, chunk_size=1).best() is not None
+    assert from_bytes(payload, threshold=0.0).best() is not None
+    assert from_bytes(payload, threshold=1.0).best() is not None
+    assert from_bytes(payload, language_threshold=0.0).best() is not None
+    assert from_bytes(payload, language_threshold=1.0).best() is not None

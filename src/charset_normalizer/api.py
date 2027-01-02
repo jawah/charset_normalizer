@@ -80,6 +80,22 @@ def from_bytes(
             )
         )
 
+    # Reject parameters that cannot describe a sampling plan instead of
+    # silently detecting with a degenerate one: steps=-1 or chunk_size=0
+    # used to return a confidently wrong encoding (e.g. utf_16_be for
+    # cp1252 text), steps=0 crashed with ZeroDivisionError, and a NaN
+    # threshold disabled every chaos comparison below.
+    if not isinstance(steps, int) or steps < 1:
+        raise ValueError("steps should be a positive integer")
+    if not isinstance(chunk_size, int) or chunk_size < 1:
+        raise ValueError("chunk_size should be a positive integer")
+    if not isinstance(threshold, (int, float)) or not 0.0 <= threshold <= 1.0:
+        raise ValueError("threshold should be between 0. and 1.")
+    if not isinstance(language_threshold, (int, float)) or not (
+        0.0 <= language_threshold <= 1.0
+    ):
+        raise ValueError("language_threshold should be between 0. and 1.")
+
     if explain:
         previous_logger_level: int = logger.level
         logger.addHandler(explain_handler)
