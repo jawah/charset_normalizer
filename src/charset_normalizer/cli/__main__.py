@@ -204,8 +204,11 @@ def cli_detect(argv: list[str] | None = None) -> int:
         return 1
 
     x_ = []
+    # Where each file's results begin in x_. The same path may be given twice.
+    starts = []
 
     for my_file in args.files:
+        starts.append(len(x_))
         matches = from_fp(
             my_file,
             threshold=args.threshold,
@@ -347,16 +350,8 @@ def cli_detect(argv: list[str] | None = None) -> int:
             )
         )
     else:
-        for my_file in args.files:
-            print(
-                ", ".join(
-                    [
-                        el.encoding or "undefined"
-                        for el in x_
-                        if el.path == abspath(my_file.name)
-                    ]
-                )
-            )
+        for start, end in zip(starts, starts[1:] + [len(x_)]):
+            print(", ".join([el.encoding or "undefined" for el in x_[start:end]]))
 
     return 0
 

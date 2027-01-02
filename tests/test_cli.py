@@ -249,3 +249,15 @@ class TestCommandLineInterface(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@pytest.mark.parametrize("extra", [[], ["--with-alternative"]])
+def test_minimal_same_file_twice(tmp_path, capsys, extra):
+    sample = tmp_path / "sample.txt"
+    sample.write_bytes("Le café est une boisson délicieuse. ".encode("utf-16"))
+
+    assert cli_detect(["--minimal", *extra, str(sample)]) == 0
+    once = capsys.readouterr().out.splitlines()
+
+    assert cli_detect(["--minimal", *extra, str(sample), str(sample)]) == 0
+    assert capsys.readouterr().out.splitlines() == once * 2
