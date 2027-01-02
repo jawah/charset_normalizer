@@ -657,7 +657,7 @@ class SuperWeirdWordPlugin(MessDetectorPlugin):
             self._buffer_last_char_ligature = False
             self._buffer_has_internal_ligature = False
         elif (
-            character not in {"<", ">", "-", "=", "~", "|", "_"}
+            character not in {"<", ">", "-", "=", "~", "|", "_", "`"}
             and not info.digit
             and info.sym
         ):

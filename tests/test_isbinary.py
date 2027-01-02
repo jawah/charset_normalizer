@@ -20,6 +20,7 @@ DIR_PATH = path.join(path.dirname(path.realpath(__file__)), pardir)
         (BytesIO(b64decode("R0lGODlhAQABAAAAACw=")), True),
         # RFC 7464 JSON text sequences use ASCII record separators.
         (b'\x1e{"name":"Alice"}\n\x1e{"name":"Bob"}\n', False),
+        (b"Run `npm install` first, then `npm test` and `npm run lint`.\n", False),
         ("sample-polish.txt", False),
         ("sample-arabic.txt", False),
     ],

@@ -653,7 +653,7 @@ cdef class SuperWeirdWordPlugin(MessDetectorPlugin):
             self._buffer_has_non_ascii = False
             self._buffer_last_char_ligature = False
             self._buffer_has_internal_ligature = False
-        # Keep these comparisons at C level: <, >, -, =, ~, |, and _ are safe.
+        # Keep these comparisons at C level: <, >, -, =, ~, |, _, and ` are safe.
         elif (
             codepoint != 60
             and codepoint != 62
@@ -662,6 +662,7 @@ cdef class SuperWeirdWordPlugin(MessDetectorPlugin):
             and codepoint != 126
             and codepoint != 124
             and codepoint != 95
+            and codepoint != 96
             and not info.digit
             and info.sym
         ):
