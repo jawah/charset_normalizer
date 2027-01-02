@@ -113,6 +113,26 @@ def test_md_triggered_but_with_bom_or_sig(payload, expected_encoding):
 
 
 @pytest.mark.parametrize(
+    "content, encoding",
+    [
+        # Japanese: "How to use the machine", "Turn on the power", ...
+        ("機械の使い方\n①電源を入れる\n②画面を開く\n③番号を入力する\n", "cp932"),
+        ("■会場の準備\n□机を並べて、名札を置く\n□資料を参加者の数だけ印刷する\n", "euc_jp"),
+        # Korean: "Preparing the meeting", "Book the meeting room", ...
+        ("회의 준비\n①회의실을 예약한다\n②자료를 인쇄한다\n③참가자에게 연락한다\n", "cp949"),
+        # Simplified and traditional Chinese, with the same meaning.
+        ("会议准备\nⅠ预订会议室\nⅡ打印会议资料\nⅢ通知参加人员\n", "gb18030"),
+        ("會議準備\nⅠ預訂會議室\nⅡ列印會議資料\nⅢ通知參加人員\n", "big5"),
+    ],
+)
+def test_east_asian_list_markers(content, encoding):
+    best_guess = from_bytes(content.encode(encoding)).best()
+
+    assert best_guess is not None, "Detection of a list with markers has failed!"
+    assert str(best_guess) == content
+
+
+@pytest.mark.parametrize(
     "payload, expected_encoding",
     [
         (

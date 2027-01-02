@@ -117,6 +117,10 @@ def test_semantic_character_information(character, property_name):
         ("Halfwidth and Fullwidth Forms", "Hangul Syllables"),
         ("Basic Latin", "Hiragana"),
         ("Basic Latin", "Kana Extended-A"),
+        ("Enclosed Alphanumerics", "CJK Unified Ideographs"),
+        ("Enclosed Alphanumerics", "Hangul Syllables"),
+        ("Number Forms", "Katakana"),
+        ("Geometric Shapes", "Hiragana"),
     ],
 )
 def test_compatible_successive_ranges(range_a, range_b):

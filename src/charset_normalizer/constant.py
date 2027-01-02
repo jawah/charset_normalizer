@@ -770,6 +770,20 @@ _COMPATIBLE_RANGE_FAMILIES: frozenset[CompatibleFamillyRange] = frozenset(
         CompatibleFamillyRange("Halfwidth and Fullwidth Forms", "Katakana"),
         CompatibleFamillyRange("Halfwidth and Fullwidth Forms", "Kana"),
         CompatibleFamillyRange("Halfwidth and Fullwidth Forms", "Hangul"),
+        # East Asian text puts a list marker right before a word, without a space:
+        # "①確認", "Ⅱ概要", "■手順", "○회의실". Every CJK legacy charset has some of them.
+        CompatibleFamillyRange("Enclosed Alphanumerics", "CJK"),
+        CompatibleFamillyRange("Enclosed Alphanumerics", "Hiragana"),
+        CompatibleFamillyRange("Enclosed Alphanumerics", "Katakana"),
+        CompatibleFamillyRange("Enclosed Alphanumerics", "Hangul"),
+        CompatibleFamillyRange("Number Forms", "CJK"),
+        CompatibleFamillyRange("Number Forms", "Hiragana"),
+        CompatibleFamillyRange("Number Forms", "Katakana"),
+        CompatibleFamillyRange("Number Forms", "Hangul"),
+        CompatibleFamillyRange("Geometric Shapes", "CJK"),
+        CompatibleFamillyRange("Geometric Shapes", "Hiragana"),
+        CompatibleFamillyRange("Geometric Shapes", "Katakana"),
+        CompatibleFamillyRange("Geometric Shapes", "Hangul"),
     }
 )
 
